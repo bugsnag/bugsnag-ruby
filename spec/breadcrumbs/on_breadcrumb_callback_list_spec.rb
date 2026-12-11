@@ -92,6 +92,102 @@ RSpec.describe Bugsnag::Breadcrumbs::OnBreadcrumbCallbackList do
     expect(breadcrumb.ignore?).to be(false)
   end
 
+  it "ignores the breadcrumb if a lambda that takes no arguments returns false" do
+    logger = spy('logger')
+    Bugsnag.configuration.logger = logger
+
+    calls = []
+
+    list = Bugsnag::Breadcrumbs::OnBreadcrumbCallbackList.new(Bugsnag.configuration)
+
+    list.add(-> { calls << 1 })
+    list.add(-> { false })
+    list.add(-> { calls << 3 })
+
+    breadcrumb = Bugsnag::Breadcrumbs::Breadcrumb.new('name', 'type', {}, nil)
+
+    list.call(breadcrumb)
+
+    expect(breadcrumb.ignore?).to be(true)
+
+    # the callbacks after the lambda that returned false should not be called
+    expect(calls).to eq([1])
+
+    # no error should have been raised by the lambdas being given an argument
+    expect(logger).not_to have_received(:warn)
+  end
+
+  it "ignores the breadcrumb if a Method that takes no arguments returns false" do
+    zero_argument_callbacks = Class.new do
+      def self.arbitrary_name
+        false
+      end
+
+      def arbitrary_name
+        false
+      end
+    end
+
+    list = Bugsnag::Breadcrumbs::OnBreadcrumbCallbackList.new(Bugsnag.configuration)
+
+    list.add(zero_argument_callbacks.method(:arbitrary_name))
+    list.add(zero_argument_callbacks.new.method(:arbitrary_name))
+
+    breadcrumb = Bugsnag::Breadcrumbs::Breadcrumb.new('name', 'type', {}, nil)
+
+    list.call(breadcrumb)
+
+    expect(breadcrumb.ignore?).to be(true)
+  end
+
+  it "ignores the breadcrumb if an object with a #call method that takes no arguments returns false" do
+    zero_argument_callbacks = Class.new do
+      def self.call
+        false
+      end
+
+      def call
+        false
+      end
+    end
+
+    list = Bugsnag::Breadcrumbs::OnBreadcrumbCallbackList.new(Bugsnag.configuration)
+
+    list.add(zero_argument_callbacks)
+    list.add(zero_argument_callbacks.new)
+
+    breadcrumb = Bugsnag::Breadcrumbs::Breadcrumb.new('name', 'type', {}, nil)
+
+    list.call(breadcrumb)
+
+    expect(breadcrumb.ignore?).to be(true)
+  end
+
+  it "passes the breadcrumb to callbacks that can accept an argument" do
+    arguments = []
+
+    list = Bugsnag::Breadcrumbs::OnBreadcrumbCallbackList.new(Bugsnag.configuration)
+
+    list.add(->(breadcrumb) { arguments << breadcrumb })
+    list.add(->(breadcrumb = nil) { arguments << breadcrumb })
+    list.add(->(*breadcrumbs) { arguments << breadcrumbs })
+    list.add(proc { |breadcrumb = nil| arguments << breadcrumb })
+    list.add(proc { |breadcrumb| arguments << breadcrumb })
+
+    breadcrumb = Bugsnag::Breadcrumbs::Breadcrumb.new('name', 'type', {}, nil)
+
+    list.call(breadcrumb)
+
+    expect(breadcrumb.ignore?).to be(false)
+    expect(arguments).to eq([
+      breadcrumb,
+      breadcrumb,
+      [breadcrumb],
+      breadcrumb,
+      breadcrumb
+    ])
+  end
+
   it "supports Method objects as callbacks" do
     class ArbitraryClassMethod
       def self.arbitrary_name(breadcrumb)

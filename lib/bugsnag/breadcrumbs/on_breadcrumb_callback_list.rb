@@ -1,3 +1,5 @@
+require "bugsnag/utility/callback"
+
 module Bugsnag::Breadcrumbs
   class OnBreadcrumbCallbackList
     def initialize(configuration)
@@ -30,7 +32,7 @@ module Bugsnag::Breadcrumbs
     def call(breadcrumb)
       @callbacks.each do |callback|
         begin
-          should_continue = callback.call(breadcrumb)
+          should_continue = Bugsnag::Utility::Callback.call(callback, breadcrumb)
         rescue StandardError => e
           @configuration.warn("Error occurred in on_breadcrumb callback: '#{e}'")
           @configuration.warn("on_breadcrumb callback stacktrace: #{e.backtrace.inspect}")

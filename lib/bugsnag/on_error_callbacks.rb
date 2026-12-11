@@ -1,3 +1,5 @@
+require "bugsnag/utility/callback"
+
 module Bugsnag
   # @api private
   class OnErrorCallbacks
@@ -11,7 +13,7 @@ module Bugsnag
     def call(report)
       @callbacks.each do |callback|
         begin
-          should_continue = callback.call(report)
+          should_continue = Bugsnag::Utility::Callback.call(callback, report)
         rescue StandardError => e
           Bugsnag.configuration.warn("Error occurred in on_error callback: '#{e}'")
           Bugsnag.configuration.warn("on_error callback stacktrace: #{e.backtrace.inspect}")

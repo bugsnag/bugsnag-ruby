@@ -310,6 +310,8 @@ module Bugsnag
     # The on_error callbacks will be called when an error is captured or reported
     # and are passed a {Bugsnag::Report} object
     #
+    # Callbacks that don't accept any arguments will be called without any
+    #
     # Returning false from an on_error callback will cause the error to be ignored
     # and will prevent any remaining callbacks from being called
     #
@@ -323,6 +325,8 @@ module Bugsnag
     #
     # The on_error callbacks will be called when an error is captured or reported
     # and are passed a {Bugsnag::Report} object
+    #
+    # Callbacks that don't accept any arguments will be called without any
     #
     # Returning false from an on_error callback will cause the error to be ignored
     # and will prevent any remaining callbacks from being called
@@ -350,6 +354,8 @@ module Bugsnag
     #
     # The on_breadcrumb callbacks will be called when a breadcrumb is left and
     # are passed the {Breadcrumbs::Breadcrumb Breadcrumb} object
+    #
+    # Callbacks that don't accept any arguments will be called without any
     #
     # Returning false from an on_breadcrumb callback will cause the breadcrumb
     # to be ignored and will prevent any remaining callbacks from being called
