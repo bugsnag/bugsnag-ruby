@@ -1,6 +1,12 @@
 Changelog
 =========
 
+## TBD
+
+### Fixes
+
+* Call `on_error` and `on_breadcrumb` callbacks that take no arguments without any arguments, so that they can ignore a report or breadcrumb by returning `false`
+
 ## v6.30.0 (13 April 2026)
 
 ### Enhancements

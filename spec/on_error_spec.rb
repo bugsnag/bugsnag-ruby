@@ -450,4 +450,92 @@ describe "on_error callbacks" do
       end)
     end
   end
+
+  describe "using callbacks that take no arguments" do
+    it "ignores the report if a lambda returns false" do
+      logger = spy('logger')
+      Bugsnag.configuration.logger = logger
+
+      calls = []
+
+      callback1 = proc { calls << 1 }
+      callback2 = -> { false }
+      callback3 = proc { calls << 3 }
+
+      Bugsnag.add_on_error(callback1)
+      Bugsnag.add_on_error(callback2)
+      Bugsnag.add_on_error(callback3)
+
+      Bugsnag.notify(RuntimeError.new("Oh no!"))
+
+      expect(Bugsnag).not_to have_sent_notification
+
+      # the callbacks after the lambda should not have been called
+      expect(calls).to eq([1])
+
+      # no error should have been raised by the lambda being given an argument
+      expect(logger).not_to have_received(:warn)
+    end
+
+    it "ignores the report if a Method returns false" do
+      zero_argument_callback = Class.new do
+        def callback
+          false
+        end
+      end
+
+      Bugsnag.add_on_error(zero_argument_callback.new.method(:callback))
+
+      Bugsnag.notify(RuntimeError.new("Oh no!"))
+
+      expect(Bugsnag).not_to have_sent_notification
+    end
+
+    it "ignores the report if an object that responds to #call returns false" do
+      zero_argument_callback = Class.new do
+        def call
+          false
+        end
+      end
+
+      Bugsnag.add_on_error(zero_argument_callback.new)
+
+      Bugsnag.notify(RuntimeError.new("Oh no!"))
+
+      expect(Bugsnag).not_to have_sent_notification
+    end
+
+    it "does not ignore the report if a lambda returns nil" do
+      Bugsnag.add_on_error(-> { nil })
+
+      Bugsnag.notify(RuntimeError.new("Oh no!"))
+
+      expect(Bugsnag).to(have_sent_notification do |payload, _headers|
+        expect(get_exception_from_payload(payload)["message"]).to eq("Oh no!")
+      end)
+    end
+
+    it "passes the report to callbacks that can accept an argument" do
+      arguments = []
+
+      Bugsnag.add_on_error(->(report) { arguments << report })
+      Bugsnag.add_on_error(->(report = nil) { arguments << report })
+      Bugsnag.add_on_error(->(*reports) { arguments << reports })
+      Bugsnag.add_on_error(proc { |report = nil| arguments << report })
+      Bugsnag.add_on_error(proc { |report| arguments << report })
+
+      Bugsnag.notify(RuntimeError.new("Oh no!"))
+
+      expect(Bugsnag).to(have_sent_notification do |_payload, _headers|
+        expect(arguments.size).to eq(5)
+
+        expect(arguments[0]).to be_a(Bugsnag::Report)
+        expect(arguments[1]).to be_a(Bugsnag::Report)
+        expect(arguments[2].size).to eq(1)
+        expect(arguments[2].first).to be_a(Bugsnag::Report)
+        expect(arguments[3]).to be_a(Bugsnag::Report)
+        expect(arguments[4]).to be_a(Bugsnag::Report)
+      end)
+    end
+  end
 end

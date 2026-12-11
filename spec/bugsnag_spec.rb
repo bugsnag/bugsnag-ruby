@@ -549,6 +549,14 @@ describe Bugsnag do
         expect(breadcrumbs.to_a).to be_empty
       end
 
+      it "doesn't add the breadcrumb when a callback that takes no arguments returns false" do
+        Bugsnag.add_on_breadcrumb(-> { false })
+
+        Bugsnag.leave_breadcrumb("TestName")
+
+        expect(breadcrumbs.to_a).to be_empty
+      end
+
       it "stops calling callbacks if the breadcrumb is ignored in them" do
         callback1 = spy('callback1')
         callback2 = spy('callback2')
