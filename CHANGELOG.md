@@ -1,6 +1,12 @@
 Changelog
 =========
 
+## TBD
+
+### Fixes
+
+* `Bugsnag::Configuration.new` no longer raises when `Socket.gethostname` fails. The hostname is left unset so it can be set manually with `config.hostname=`
+
 ## v6.30.0 (13 April 2026)
 
 ### Enhancements
