@@ -766,7 +766,13 @@ module Bugsnag
 
     def default_hostname
       # Send the heroku dyno name instead of hostname if available
-      ENV["DYNO"] || Socket.gethostname;
+      ENV["DYNO"] || Socket.gethostname
+    rescue SocketError, SystemCallError
+      # Looking up the hostname can fail in restricted environments, e.g.
+      # sandboxes and containers. This shouldn't prevent Bugsnag from being
+      # configured, so leave the hostname unset — it can still be set manually
+      # with `config.hostname=`
+      nil
     end
 
     def secondary_api_key?
