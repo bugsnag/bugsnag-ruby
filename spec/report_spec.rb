@@ -51,6 +51,18 @@ class ExceptionWithDetailedMessageReturningEncodedString < Exception
   end
 end
 
+def build_exception_with_cause
+  begin
+    begin
+      raise "one"
+    rescue
+      Ruby21Exception.raise!("two")
+    end
+  rescue => exception
+    return exception
+  end
+end
+
 is_jruby = defined?(RUBY_ENGINE) && RUBY_ENGINE == 'jruby'
 
 shared_examples "Report or Event tests" do |class_to_test|
@@ -334,6 +346,158 @@ shared_examples "Report or Event tests" do |class_to_test|
       message = report_or_event.errors.first.error_message
 
       expect(message).to eq("some message with some extra detail")
+    end
+
+    it "reflects changes made through #exceptions" do
+      exception = RuntimeError.new("example error")
+      report = class_to_test.new(exception, Bugsnag.configuration)
+
+      report.exceptions.first[:errorClass] = "haha"
+      report.exceptions.first[:message] = "ahah"
+      report.exceptions.first[:type] = "aahh"
+
+      expect(report.errors.first).to have_attributes({
+        error_class: "haha",
+        error_message: "ahah",
+        type: "aahh"
+      })
+    end
+
+    it "mutating an error affects the payload" do
+      Bugsnag.notify(BugsnagTestException.new("It crashed")) do |report|
+        report.errors.first.error_class = "haha"
+        report.errors.first.error_message = "ahah"
+        report.errors.first.type = "aahh"
+      end
+
+      expect(Bugsnag).to(have_sent_notification { |payload, _headers|
+        exception = get_exception_from_payload(payload)
+
+        expect(exception["errorClass"]).to eq("haha")
+        expect(exception["message"]).to eq("ahah")
+        expect(exception["type"]).to eq("aahh")
+      })
+    end
+
+    it "does not add a type to the payload unless it has been changed" do
+      Bugsnag.notify(BugsnagTestException.new("It crashed"))
+
+      expect(Bugsnag).to(have_sent_notification { |payload, _headers|
+        exception = get_exception_from_payload(payload)
+
+        expect(exception.keys).to match_array(["errorClass", "message", "stacktrace"])
+      })
+    end
+
+    it "mutating an error affects the summary" do
+      exception = RuntimeError.new("example error")
+      report = class_to_test.new(exception, Bugsnag.configuration)
+
+      report.errors.first.error_class = "haha"
+      report.errors.first.error_message = "ahah"
+
+      expect(report.summary).to eq({
+        :error_class => "haha",
+        :message => "ahah",
+        :severity => "warning"
+      })
+    end
+  end
+
+  describe "#exceptions" do
+    it "is a live array that can remove a cause from the payload" do
+      Bugsnag.notify(build_exception_with_cause) do |report|
+        expect(report.exceptions.length).to eq(2)
+
+        report.exceptions.pop
+      end
+
+      expect(Bugsnag).to(have_sent_notification { |payload, _headers|
+        exceptions = get_event_from_payload(payload)["exceptions"]
+
+        expect(exceptions.length).to eq(1)
+        expect(exceptions.first["errorClass"]).to eq("Ruby21Exception")
+        expect(exceptions.first["message"]).to eq("two")
+      })
+    end
+
+    it "is a live array that can reorder the payload" do
+      Bugsnag.notify(build_exception_with_cause) do |report|
+        report.exceptions.reverse!
+      end
+
+      expect(Bugsnag).to(have_sent_notification { |payload, _headers|
+        exceptions = get_event_from_payload(payload)["exceptions"]
+
+        expect(exceptions.map { |exception| exception["errorClass"] }).to eq(
+          ["RuntimeError", "Ruby21Exception"]
+        )
+        expect(exceptions.map { |exception| exception["message"] }).to eq(["one", "two"])
+      })
+    end
+
+    it "reflects changes to errors after a cause is removed" do
+      Bugsnag.notify(build_exception_with_cause) do |report|
+        report.exceptions.pop
+
+        report.errors.first.error_class = "haha"
+        report.errors.first.error_message = "ahah"
+        report.errors.first.type = "aahh"
+      end
+
+      expect(Bugsnag).to(have_sent_notification { |payload, _headers|
+        exception = get_exception_from_payload(payload)
+
+        expect(exception["errorClass"]).to eq("haha")
+        expect(exception["message"]).to eq("ahah")
+        expect(exception["type"]).to eq("aahh")
+      })
+    end
+
+    it "reflects changes to errors after being reordered" do
+      Bugsnag.notify(build_exception_with_cause) do |report|
+        report.exceptions.reverse!
+
+        report.errors.last.error_class = "haha"
+        report.errors.last.error_message = "ahah"
+        report.errors.last.type = "aahh"
+      end
+
+      expect(Bugsnag).to(have_sent_notification { |payload, _headers|
+        exceptions = get_event_from_payload(payload)["exceptions"]
+
+        expect(exceptions.first["errorClass"]).to eq("haha")
+        expect(exceptions.first["message"]).to eq("ahah")
+        expect(exceptions.first["type"]).to eq("aahh")
+
+        expect(exceptions.last["errorClass"]).to eq("Ruby21Exception")
+        expect(exceptions.last["message"]).to eq("two")
+      })
+    end
+  end
+
+  describe "Bugsnag::Error" do
+    it "can be created without an exception hash" do
+      stacktrace = [{ lineNumber: 1 }]
+      error = Bugsnag::Error.new("haha", "ahah", stacktrace)
+
+      expect(error).to have_attributes({
+        error_class: "haha",
+        error_message: "ahah",
+        type: "ruby"
+      })
+      expect(error.stacktrace).to be(stacktrace)
+
+      error.error_class = "one"
+      error.error_message = "two"
+      error.type = "three"
+
+      expect(error).to have_attributes({
+        error_class: "one",
+        error_message: "two",
+        type: "three"
+      })
+      expect(error.stacktrace).to be(stacktrace)
     end
   end
 

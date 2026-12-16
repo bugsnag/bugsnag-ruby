@@ -439,7 +439,10 @@ module Bugsnag
 
     def generate_error_list
       exceptions.map do |exception|
-        Error.new(exception[:errorClass], exception[:message], exception[:stacktrace])
+        # the error reads from and writes to the exception hash itself, so that
+        # changes to an error are reflected in the payload and summary, which
+        # are built from 'exceptions'
+        Error.new(exception[:errorClass], exception[:message], exception[:stacktrace], exception)
       end
     end
 

@@ -1,6 +1,12 @@
 Changelog
 =========
 
+## TBD
+
+### Fixes
+
+* Changes to `error_class`, `error_message` and `type` on `Report#errors` are now reflected in the payload and error breadcrumb
+
 ## v6.30.0 (13 April 2026)
 
 ### Enhancements
