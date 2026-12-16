@@ -55,6 +55,37 @@ describe "on_error callbacks" do
     end)
   end
 
+  it "reflects changes to errors in the payload and error breadcrumb" do
+    Bugsnag.on_error do |report|
+      report.errors.first.error_class = "haha"
+      report.errors.first.error_message = "ahah"
+      report.errors.first.type = "aahh"
+    end
+
+    Bugsnag.notify(RuntimeError.new("Oh no!"))
+
+    expect(Bugsnag).to(have_sent_notification do |payload, _headers|
+      exception = get_exception_from_payload(payload)
+
+      expect(exception["errorClass"]).to eq("haha")
+      expect(exception["message"]).to eq("ahah")
+      expect(exception["type"]).to eq("aahh")
+    end)
+
+    breadcrumb = Bugsnag.configuration.breadcrumbs.to_a.last
+
+    expect(breadcrumb.to_h).to match({
+      :name => "haha",
+      :type => Bugsnag::Breadcrumbs::ERROR_BREADCRUMB_TYPE,
+      :metaData => {
+        :error_class => "haha",
+        :message => "ahah",
+        :severity => "warning"
+      },
+      :timestamp => match(/\A\d{4}-\d{2}-\d{2}T/)
+    })
+  end
+
   it "can remove an already registered callback" do
     callback1 = proc {|report| report.add_tab(:important, { hello: "world" }) }
     callback2 = proc {|report| report.add_tab(:significant, { hey: "earth" }) }
