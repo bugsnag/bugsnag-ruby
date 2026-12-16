@@ -479,6 +479,16 @@ module Bugsnag
     # @param report [Report]
     # @return void
     def deliver_notification(report)
+      # Leave the error breadcrumb before delivering, so that it is recorded
+      # even if delivery raises, and so that any breadcrumbs or notifications
+      # created during delivery come after it
+      leave_breadcrumb(
+        report.summary[:error_class],
+        report.summary,
+        Bugsnag::Breadcrumbs::ERROR_BREADCRUMB_TYPE,
+        :auto
+      )
+
       configuration.info("Notifying #{configuration.notify_endpoint} of #{report.exceptions.last[:errorClass]}")
 
       options = { headers: report.headers }
@@ -500,13 +510,6 @@ module Bugsnag
           options
         )
       end
-
-      leave_breadcrumb(
-        report.summary[:error_class],
-        report.summary,
-        Bugsnag::Breadcrumbs::ERROR_BREADCRUMB_TYPE,
-        :auto
-      )
     end
 
     # Check if the API key is valid and warn (once) if it is not

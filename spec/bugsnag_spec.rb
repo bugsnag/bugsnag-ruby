@@ -58,6 +58,83 @@ describe Bugsnag do
       expect(breadcrumb.timestamp).to be_within(1).of(sent_time)
     end
 
+    describe 'error breadcrumb timing' do
+      # Registers a delivery method that runs the given block on delivery and
+      # uses it for the duration of the example
+      def use_delivery_method(name, &block)
+        delivery_method = Class.new do
+          define_singleton_method(:deliver) do |url, body, configuration, options = {}|
+            block.call(url, body, configuration, options)
+          end
+        end
+
+        Bugsnag::Delivery.register(name, delivery_method)
+        Bugsnag.configuration.delivery_method = name
+      end
+
+      it 'leaves the error breadcrumb before delivery starts' do
+        breadcrumbs_during_delivery = nil
+        use_delivery_method(:inspects_breadcrumbs_during_delivery) do
+          breadcrumbs_during_delivery = breadcrumbs.to_a.map(&:name)
+        end
+
+        notify_test_exception
+
+        expect(breadcrumbs_during_delivery).to eq(['RuntimeError'])
+      end
+
+      it 'includes the error breadcrumb in notifications triggered during delivery' do
+        payloads = []
+        use_delivery_method(:notifies_during_delivery) do |_url, body|
+          payloads << JSON.parse(body)
+
+          # only notify for the outer report, to avoid notifying indefinitely
+          Bugsnag.notify(RuntimeError.new('nested')) if payloads.size == 1
+        end
+
+        Bugsnag.notify(RuntimeError.new('outer'))
+
+        expect(payloads.size).to eq(2)
+
+        # the report being delivered does not contain its own error breadcrumb
+        expect(payloads[0]['events'].first['breadcrumbs']).to be_empty
+
+        nested_breadcrumbs = payloads[1]['events'].first['breadcrumbs']
+        expect(nested_breadcrumbs.size).to eq(1)
+        expect(nested_breadcrumbs.first['name']).to eq('RuntimeError')
+        expect(nested_breadcrumbs.first['type']).to eq(Bugsnag::Breadcrumbs::ERROR_BREADCRUMB_TYPE)
+        expect(nested_breadcrumbs.first['metaData']).to eq({
+          'error_class' => 'RuntimeError',
+          'message' => 'outer',
+          'severity' => 'warning'
+        })
+      end
+
+      it 'records breadcrumbs left during delivery after the error breadcrumb' do
+        use_delivery_method(:leaves_breadcrumb_during_delivery) do
+          Bugsnag.leave_breadcrumb('during delivery')
+        end
+
+        notify_test_exception
+
+        expect(breadcrumbs.to_a.map(&:name)).to eq(['RuntimeError', 'during delivery'])
+      end
+
+      it 'leaves the error breadcrumb when delivery raises' do
+        delivery_attempted = false
+        use_delivery_method(:raises_during_delivery) do
+          delivery_attempted = true
+          raise 'delivery failed'
+        end
+
+        # the error is caught and logged by the middleware stack
+        notify_test_exception
+
+        expect(delivery_attempted).to be(true)
+        expect(breadcrumbs.to_a.map(&:name)).to eq(['RuntimeError'])
+      end
+    end
+
     it 'can deliver when an error raised in the block argument' do
       Bugsnag.notify(RuntimeError.new('Manual notify notified even though it raised')) do |report|
         raise 'This is the error message'
