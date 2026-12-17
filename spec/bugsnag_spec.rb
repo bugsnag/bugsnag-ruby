@@ -404,6 +404,36 @@ describe Bugsnag do
       })
     end
 
+    it "keeps automatic breadcrumbs when 'enabled_breadcrumb_types' is nil" do
+      Bugsnag.configure { |config| config.enabled_breadcrumb_types = nil }
+
+      expect {
+        Bugsnag.leave_breadcrumb("TestName", {}, Bugsnag::BreadcrumbType::ERROR, :auto)
+      }.not_to raise_error
+
+      expect(breadcrumbs.to_a.size).to eq(1)
+      expect(breadcrumbs.first.type).to eq(Bugsnag::BreadcrumbType::ERROR)
+    end
+
+    it "keeps automatic breadcrumbs when 'enabled_automatic_breadcrumb_types' is nil" do
+      Bugsnag.configure { |config| config.enabled_automatic_breadcrumb_types = nil }
+
+      expect {
+        Bugsnag.leave_breadcrumb("TestName", {}, Bugsnag::BreadcrumbType::ERROR, :auto)
+      }.not_to raise_error
+
+      expect(breadcrumbs.to_a.size).to eq(1)
+      expect(breadcrumbs.first.type).to eq(Bugsnag::BreadcrumbType::ERROR)
+    end
+
+    it "ignores automatic breadcrumbs when 'enabled_breadcrumb_types' is empty" do
+      Bugsnag.configure { |config| config.enabled_breadcrumb_types = [] }
+
+      Bugsnag.leave_breadcrumb("TestName", {}, Bugsnag::BreadcrumbType::ERROR, :auto)
+
+      expect(breadcrumbs.to_a).to be_empty
+    end
+
     describe "before_breadcrumb_callbacks" do
       it "runs callbacks before leaving" do
         Bugsnag.configuration.before_breadcrumb_callbacks << Proc.new do |breadcrumb|
