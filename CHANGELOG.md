@@ -1,6 +1,12 @@
 Changelog
 =========
 
+## TBD
+
+### Fixes
+
+* Fix a `NoMethodError` when leaving an automatic breadcrumb while `enabled_breadcrumb_types` (or `enabled_automatic_breadcrumb_types`) is `nil`. A `nil` list now allows every automatic breadcrumb type
+
 ## v6.30.0 (13 April 2026)
 
 ### Enhancements

@@ -150,9 +150,10 @@ module Bugsnag
     attr_reader :enable_sessions
 
     # A list of strings indicating allowable automatic breadcrumb types
+    # A nil value allows every automatic breadcrumb type
     # @deprecated Use {#enabled_breadcrumb_types} instead
     # @see Bugsnag::BreadcrumbType
-    # @return [Array<String>]
+    # @return [Array<String>, nil]
     attr_accessor :enabled_automatic_breadcrumb_types
 
     # Callables to be run before a breadcrumb is logged
@@ -732,14 +733,15 @@ module Bugsnag
     end
 
     # A list of breadcrumb types that Bugsnag will collect automatically
+    # A nil value allows every automatic breadcrumb type
     # @!attribute enabled_breadcrumb_types
     # @see Bugsnag::BreadcrumbType
-    # @return [Array<String>]
+    # @return [Array<String>, nil]
     def enabled_breadcrumb_types
       @enabled_automatic_breadcrumb_types
     end
 
-    # @param breadcrumb_types [Array<String>]
+    # @param breadcrumb_types [Array<String>, nil]
     # @return [void]
     def enabled_breadcrumb_types=(breadcrumb_types)
       @enabled_automatic_breadcrumb_types = breadcrumb_types

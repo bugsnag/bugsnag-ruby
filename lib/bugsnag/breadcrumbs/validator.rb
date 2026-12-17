@@ -20,7 +20,10 @@ module Bugsnag::Breadcrumbs
       end
 
       # If auto is true, check type is in enabled_automatic_breadcrumb_types
-      return unless breadcrumb.auto && !@configuration.enabled_automatic_breadcrumb_types.include?(breadcrumb.type)
+      #
+      # A nil list places no restriction on automatic breadcrumbs, so there is nothing to check
+      enabled_types = @configuration.enabled_automatic_breadcrumb_types
+      return unless breadcrumb.auto && !enabled_types.nil? && !enabled_types.include?(breadcrumb.type)
 
       @configuration.debug("Automatic breadcrumb of type #{breadcrumb.type} ignored: #{breadcrumb.name}")
       breadcrumb.ignore!
