@@ -361,6 +361,41 @@ describe Bugsnag::Configuration do
     end
   end
 
+  describe "#valid_api_key?" do
+    let(:valid_key) { "d57a2472bd130ac0ab0f52715bbdc600" }
+
+    it "is truthy for a 32 character hexadecimal key" do
+      subject.api_key = valid_key
+      expect(subject.valid_api_key?).to be_truthy
+    end
+
+    it "is truthy for an uppercase hexadecimal key" do
+      subject.api_key = valid_key.upcase
+      expect(subject.valid_api_key?).to be_truthy
+    end
+
+    it "is falsey when no key is set" do
+      subject.api_key = nil
+      expect(subject.valid_api_key?).to be_falsey
+    end
+
+    {
+      "a key that is too short" => "d57a2472bd130ac0ab0f52715bbdc60",
+      "a key containing non-hexadecimal characters" => "WARNING: not a real key",
+      "extra hexadecimal characters" => "d57a2472bd130ac0ab0f52715bbdc6000",
+      "a non-hexadecimal prefix" => "xd57a2472bd130ac0ab0f52715bbdc600",
+      "a non-hexadecimal suffix" => "d57a2472bd130ac0ab0f52715bbdc600x",
+      "a trailing newline" => "d57a2472bd130ac0ab0f52715bbdc600\n",
+      "a leading newline" => "\nd57a2472bd130ac0ab0f52715bbdc600",
+      "surrounding whitespace" => " d57a2472bd130ac0ab0f52715bbdc600 "
+    }.each do |description, key|
+      it "is falsey for #{description}" do
+        subject.api_key = key
+        expect(subject.valid_api_key?).to be_falsey
+      end
+    end
+  end
+
   describe "logger" do
     before do
       @output = StringIO.new
