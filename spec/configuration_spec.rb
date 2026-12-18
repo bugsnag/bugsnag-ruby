@@ -549,6 +549,76 @@ describe Bugsnag::Configuration do
 
       expect(buffer.max_items).to eq(5)
     end
+
+    it "allows a limit of zero" do
+      subject.breadcrumbs << 1 << 2
+      subject.max_breadcrumbs = 0
+
+      expect(subject.max_breadcrumbs).to eq(0)
+      expect(subject.breadcrumbs.to_a).to be_empty
+    end
+
+    it "does not impose a maximum limit" do
+      subject.max_breadcrumbs = 150
+
+      expect(subject.max_breadcrumbs).to eq(150)
+      expect(subject.breadcrumbs.max_items).to eq(150)
+    end
+
+    context "when given an invalid value" do
+      before(:each) do
+        allow(subject).to receive(:warn)
+      end
+
+      [-1, -10, 2.5, -0.5, 5.0, "10", :ten, nil, true].each do |invalid_value|
+        it "keeps the default limit and breadcrumbs when given #{invalid_value.inspect}" do
+          buffer = subject.breadcrumbs
+          buffer << 1 << 2 << 3
+
+          expect { subject.max_breadcrumbs = invalid_value }.not_to raise_error
+
+          expect(subject.max_breadcrumbs).to eq(Bugsnag::Configuration::DEFAULT_MAX_BREADCRUMBS)
+          expect(buffer.max_items).to eq(Bugsnag::Configuration::DEFAULT_MAX_BREADCRUMBS)
+          expect(buffer.to_a).to eq([1, 2, 3])
+        end
+
+        it "keeps a previously set limit and breadcrumbs when given #{invalid_value.inspect}" do
+          subject.max_breadcrumbs = 5
+          buffer = subject.breadcrumbs
+          buffer << 1 << 2 << 3
+
+          expect { subject.max_breadcrumbs = invalid_value }.not_to raise_error
+
+          expect(subject.max_breadcrumbs).to eq(5)
+          expect(buffer.max_items).to eq(5)
+          expect(buffer.to_a).to eq([1, 2, 3])
+        end
+      end
+
+      it "leaves the buffer able to record and trim breadcrumbs" do
+        subject.max_breadcrumbs = 2
+        subject.max_breadcrumbs = "10"
+        subject.max_breadcrumbs = 2.5
+        subject.max_breadcrumbs = -1
+
+        subject.breadcrumbs << 1 << 2 << 3
+
+        expect(subject.breadcrumbs.to_a).to eq([2, 3])
+        expect(subject.max_breadcrumbs).to eq(2)
+      end
+
+      it "warns that the value was ignored" do
+        expect(subject).to receive(:warn).with(/-1/)
+
+        subject.max_breadcrumbs = -1
+      end
+
+      it "does not create a breadcrumb buffer for the current thread" do
+        subject.max_breadcrumbs = -1
+
+        expect(subject.request_data).not_to have_key(:breadcrumbs)
+      end
+    end
   end
 
   describe "#enabled_automatic_breadcrumb_types" do
