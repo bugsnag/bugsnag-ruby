@@ -1,6 +1,12 @@
 Changelog
 =========
 
+## TBD
+
+### Fixes
+
+* Report a cause that was never raised with the stacktrace of the exception that wraps it, instead of a stacktrace from within the notifier
+
 ## v6.30.0 (13 April 2026)
 
 ### Enhancements

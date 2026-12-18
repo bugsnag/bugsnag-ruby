@@ -426,13 +426,27 @@ module Bugsnag
     end
 
     def generate_exception_list
+      # An exception that has never been raised has no backtrace of its own.
+      # These inherit the backtrace of the exception that wraps them, which is
+      # the closest we can get to where they came from, so that their
+      # stacktrace points at the application instead of this notifier
+      inherited_backtrace = nil
+
       raw_exceptions.map do |exception|
+        backtrace = exception.backtrace
+
+        if backtrace.nil? || backtrace.empty?
+          backtrace = inherited_backtrace
+        else
+          inherited_backtrace = backtrace
+        end
+
         class_name = error_class(exception)
 
         {
           errorClass: class_name,
           message: error_message(exception, class_name),
-          stacktrace: Stacktrace.process(exception.backtrace, configuration)
+          stacktrace: Stacktrace.process(backtrace, configuration)
         }
       end
     end

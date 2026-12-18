@@ -18,6 +18,33 @@ class Ruby21Exception < RuntimeError
   end
 end
 
+# Raise an exception that wraps a cause which was never raised, so the cause
+# has no backtrace of its own
+#
+# 'raise ..., cause:' is only supported from Ruby 2.2 onwards, so the
+# 'Ruby21Exception' fixture is used to emulate 'Exception#cause' on older
+# versions
+def raise_exception_with_unraised_cause
+  cause = RuntimeError.new("never raised")
+
+  if ruby_version_greater_equal?("2.2.0")
+    begin
+      raise RuntimeError, "outer", cause: cause
+    rescue => exception
+      return exception
+    end
+  end
+
+  exception = Ruby21Exception.new("outer")
+  exception.cause = cause
+
+  begin
+    raise exception
+  rescue => raised
+    raised
+  end
+end
+
 class JRubyException
   def self.raise!
     new.gloops
@@ -228,6 +255,55 @@ shared_examples "Report or Event tests" do |class_to_test|
         error_message: "one",
         type: "ruby"
       })
+    end
+
+    it "gives a cause that was never raised the stacktrace of the exception that wraps it" do
+      exception = raise_exception_with_unraised_cause
+      report = class_to_test.new(exception, Bugsnag.configuration)
+
+      expect(report.errors.length).to eq(2)
+
+      outer_error = report.errors[0]
+      cause_error = report.errors[1]
+
+      expect(cause_error).to have_attributes({
+        error_class: "RuntimeError",
+        error_message: "never raised",
+        type: "ruby"
+      })
+
+      # the cause was never raised so has no backtrace of its own - it should
+      # use the backtrace of the exception it was wrapped in, which points at
+      # the application, instead of one from within this notifier
+      expect(cause_error.stacktrace).to eq(outer_error.stacktrace)
+      expect(cause_error.stacktrace.first[:file]).to end_with("spec/report_spec.rb")
+      expect(cause_error.stacktrace.first[:method]).to eq("raise_exception_with_unraised_cause")
+    end
+
+    it "keeps the stacktrace of a cause that has been raised" do
+      cause_line = __LINE__ + 4
+
+      begin
+        begin
+          raise "one"
+        rescue
+          Ruby21Exception.raise!("two")
+        end
+      rescue => exception
+      end
+
+      report = class_to_test.new(exception, Bugsnag.configuration)
+
+      expect(report.errors.length).to eq(2)
+
+      outer_error = report.errors[0]
+      cause_error = report.errors[1]
+
+      # both exceptions have a backtrace of their own, so neither should use
+      # the other's
+      expect(outer_error.stacktrace.first[:method]).to eq("raise!")
+      expect(cause_error.stacktrace.first[:lineNumber]).to eq(cause_line)
+      expect(cause_error.stacktrace).not_to eq(outer_error.stacktrace)
     end
 
     it "cannot be assigned to" do
@@ -1430,6 +1506,27 @@ describe Bugsnag::Report do
     expect(Bugsnag).to have_sent_notification{ |payload, headers|
       event = get_event_from_payload(payload)
       expect(event["exceptions"].size).to eq(2)
+    }
+  end
+
+  it "sends a cause that was never raised with the stacktrace of the exception that wraps it" do
+    Bugsnag.notify(raise_exception_with_unraised_cause)
+
+    expect(Bugsnag).to have_sent_notification{ |payload, headers|
+      event = get_event_from_payload(payload)
+      expect(event["exceptions"].size).to eq(2)
+
+      outer, cause = event["exceptions"]
+
+      expect(cause["errorClass"]).to eq("RuntimeError")
+      expect(cause["message"]).to eq("never raised")
+
+      # the cause was never raised so has no backtrace of its own - it should
+      # use the backtrace of the exception it was wrapped in, which points at
+      # the application, instead of one from within this notifier
+      expect(cause["stacktrace"]).to eq(outer["stacktrace"])
+      expect(cause["stacktrace"].first["file"]).to end_with("spec/report_spec.rb")
+      expect(cause["stacktrace"].first["method"]).to eq("raise_exception_with_unraised_cause")
     }
   end
 
