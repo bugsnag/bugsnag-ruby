@@ -58,6 +58,29 @@ describe Bugsnag do
       expect(breadcrumb.timestamp).to be_within(1).of(sent_time)
     end
 
+    it 'leaves an "Unknown" breadcrumb after anonymous exception delivery' do
+      Bugsnag.notify(Class.new(StandardError).new('anonymous'))
+      sent_time = Time.now.utc
+      expect(breadcrumbs.to_a.size).to eq(1)
+      breadcrumb = breadcrumbs.to_a.first
+      expect(breadcrumb.name).to eq('Unknown')
+      expect(breadcrumb.type).to eq(Bugsnag::Breadcrumbs::ERROR_BREADCRUMB_TYPE)
+      expect(breadcrumb.auto).to eq(true)
+      expect(breadcrumb.meta_data).to eq({
+        :error_class => 'Unknown',
+        :message => 'anonymous',
+        :severity => 'warning'
+      })
+      expect(breadcrumb.timestamp).to be_within(1).of(sent_time)
+
+      # the exception in the delivered payload is left untouched
+      expect(Bugsnag).to have_sent_notification{ |payload, headers|
+        event = get_event_from_payload(payload)
+        expect(event['exceptions'].first['errorClass']).to be_nil
+        expect(event['exceptions'].first['message']).to eq('anonymous')
+      }
+    end
+
     it 'can deliver when an error raised in the block argument' do
       Bugsnag.notify(RuntimeError.new('Manual notify notified even though it raised')) do |report|
         raise 'This is the error message'

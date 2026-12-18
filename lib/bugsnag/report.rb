@@ -291,7 +291,7 @@ module Bugsnag
       # Guard against the exceptions array being removed/changed or emptied here
       if exceptions.respond_to?(:first) && exceptions.first
         {
-          :error_class => exceptions.first[:errorClass],
+          :error_class => summary_error_class(exceptions.first[:errorClass]),
           :message => exceptions.first[:message],
           :severity => severity
         }
@@ -423,6 +423,21 @@ module Bugsnag
       else
         @session[:events][:handled] -= 1
       end
+    end
+
+    ##
+    # The error class to use in the summary, which is also used as the name of
+    # the error breadcrumb and so must always be a non-empty name
+    #
+    # Anonymous exception classes don't have a name, so fall back to "Unknown"
+    # in the same way as when there is no exception to summarise
+    #
+    # @param error_class [String, nil] the exception's error class
+    # @return [String] a non-empty error class name
+    def summary_error_class(error_class)
+      return "Unknown" if error_class.nil? || (error_class.respond_to?(:empty?) && error_class.empty?)
+
+      error_class
     end
 
     def generate_exception_list
