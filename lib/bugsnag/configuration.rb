@@ -770,7 +770,7 @@ module Bugsnag
     rescue SocketError, SystemCallError
       # Looking up the hostname can fail in restricted environments, e.g.
       # sandboxes and containers. This shouldn't prevent Bugsnag from being
-      # configured, so leave the hostname unset — it can still be set manually
+      # configured, so leave the hostname unset - it can still be set manually
       # with `config.hostname=`
       nil
     end
