@@ -135,6 +135,45 @@ shared_examples "Report or Event tests" do |class_to_test|
       })
     end
 
+    it "uses 'Unknown' for anonymous exception classes" do
+      exception = Class.new(StandardError).new("anonymous")
+      report_or_event = class_to_test.new(exception, Bugsnag.configuration)
+
+      expect(report_or_event.summary).to eq({
+        :error_class => "Unknown",
+        :message => "anonymous",
+        :severity => "warning"
+      })
+    end
+
+    it "uses 'Unknown' for exception classes with an empty name" do
+      exception_class = Class.new(StandardError) do
+        def self.name
+          ""
+        end
+      end
+
+      report_or_event = class_to_test.new(exception_class.new("empty name"), Bugsnag.configuration)
+
+      expect(report_or_event.summary).to eq({
+        :error_class => "Unknown",
+        :message => "empty name",
+        :severity => "warning"
+      })
+    end
+
+    it "uses 'Unknown' for anonymous exception classes without changing the payload" do
+      exception = Class.new(StandardError).new("anonymous")
+      report_or_event = class_to_test.new(exception, Bugsnag.configuration)
+
+      expect(report_or_event.exceptions.first[:errorClass]).to be_nil
+      expect(report_or_event.errors.first.error_class).to be_nil
+
+      payload_exception = report_or_event.as_json[:events].first[:exceptions].first
+      expect(payload_exception[:errorClass]).to be_nil
+      expect(payload_exception[:message]).to eq("anonymous")
+    end
+
     it "handles empty exceptions" do
       begin
         1/0
