@@ -483,9 +483,17 @@ module Bugsnag
     ##
     # Sets the maximum allowable amount of breadcrumbs
     #
+    # The new limit must be a non-negative Integer. Any other value is ignored,
+    # leaving the current limit and any existing breadcrumbs unchanged
+    #
     # @param new_max_breadcrumbs [Integer] the new maximum breadcrumb limit
     # @return [void]
     def max_breadcrumbs=(new_max_breadcrumbs)
+      unless new_max_breadcrumbs.is_a?(Integer) && new_max_breadcrumbs >= 0
+        warn("'max_breadcrumbs' must be a non-negative Integer, got #{new_max_breadcrumbs.inspect}. Keeping the current limit of #{@max_breadcrumbs}")
+        return
+      end
+
       @max_breadcrumbs = new_max_breadcrumbs
       breadcrumbs.max_items = new_max_breadcrumbs
     end
