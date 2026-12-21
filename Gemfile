@@ -8,14 +8,22 @@ group :test, optional: true do
   gem 'rspec-mocks'
   gem 'yard', ruby_version < Gem::Version.new('2.3.0') ? '< 0.9.27' : '~> 0.9.25'
   gem 'pry'
-  gem 'addressable', '~> 2.3.8'
+  # webmock versions compatible with Ruby 3.2+ Net::HTTP require addressable >= 2.8
+  gem 'addressable', ruby_version >= Gem::Version.new('3.2.0') ? '>= 2.8' : '~> 2.3.8'
 
   if ruby_version >= Gem::Version.new('2.2.2')
     gem 'delayed_job', ruby_version < Gem::Version.new('2.5.0') ? '4.1.7': '>4.1.7'
     gem 'i18n', ruby_version <= Gem::Version.new('2.3.0') ? '1.4.0' : '>1.4.0'
   end
 
-  gem 'webmock', ruby_version <= Gem::Version.new('1.9.3') ? '2.3.2': '>2.3.2'
+  if ruby_version <= Gem::Version.new('1.9.3')
+    gem 'webmock', '2.3.2'
+  elsif ruby_version >= Gem::Version.new('3.2.0')
+    # Older webmock versions break real Net::HTTP requests on Ruby 3.2+
+    gem 'webmock', '~> 3.18'
+  else
+    gem 'webmock', '>2.3.2'
+  end
   gem 'crack', '< 0.4.5' if ruby_version <= Gem::Version.new('1.9.3')
 
   gem 'hashdiff', ruby_version <= Gem::Version.new('1.9.3') ? '0.3.8': '>0.3.8'

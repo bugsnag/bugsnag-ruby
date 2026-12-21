@@ -765,9 +765,12 @@ describe Bugsnag::Report do
     end
 
     expect(Bugsnag).to have_sent_notification{ |payload, headers|
-      # Truncated body should be no bigger than
-      # 2 truncated hashes (4096*2) + rest of payload (20000)
-      expect(::JSON.dump(payload).length).to be < 4096*2 + 20000
+      # Truncated meta_data should be no bigger than 2 truncated values (4096*2)
+      # plus a small overhead. The stacktrace is excluded because its size
+      # depends on the depth of the test harness's call stack
+      event = get_event_from_payload(payload)
+      expect(::JSON.dump(event["metaData"]).length).to be < 4096*2 + 1000
+      expect(::JSON.dump(payload).length).to be < Bugsnag::Helpers::MAX_PAYLOAD_LENGTH
     }
   end
 
