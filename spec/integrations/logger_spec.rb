@@ -46,7 +46,15 @@ describe 'Configuration.logger' do
     def execute_bundle_and_app(out_writer)
       # Handle Bundler install for different Ruby versions
       ruby_version = Gem::Version.new(RUBY_VERSION.dup)
-      
+
+      # Ruby < 2.6 compiles nokogiri 1.6.8 from source. Installing it into the
+      # Ruby installation fails on CI runners whose gem directories are
+      # world-writable, so install the fixture's gems into a local path instead
+      bundle_env = {}
+      if ruby_version < Gem::Version.new('2.6')
+        bundle_env['BUNDLE_PATH'] = File.expand_path('vendor/bundle')
+      end
+
       if ruby_version >= Gem::Version.new('3.4')
         # Ruby 3.4+: New Bundler syntax with separate steps
         pid = Process.spawn('bundle config set with "test"',
@@ -63,14 +71,14 @@ describe 'Configuration.logger' do
         Process.waitpid(pid, 0)
       else
         # Ruby < 3.4: Legacy Bundler syntax (works for 1.9.2+)
-        pid = Process.spawn('bundle install --with test --binstubs',
+        pid = Process.spawn(bundle_env, 'bundle install --with test --binstubs',
                             out: out_writer.fileno,
                             err: out_writer.fileno)
         Process.waitpid(pid, 0)
       end
 
       # Run the Rails app
-      pid = Process.spawn(@env, 'bundle exec rackup config.ru',
+      pid = Process.spawn(@env.merge(bundle_env), 'bundle exec rackup config.ru',
                           out: out_writer.fileno,
                           err: out_writer.fileno)
       sleep(2)

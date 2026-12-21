@@ -4,6 +4,9 @@ git_source(:github) { |repo| "https://github.com/#{repo}.git" }
 # Bundle edge Rails instead: gem "rails", github: "rails/rails", branch: "main"
 gem "rails", "~> 7.0.1"
 
+# json 3.x raises on unknown options; ActiveSupport's JSON encoder still passes `quirks_mode`
+gem "json", "< 3"
+
 # The original asset pipeline for Rails [https://github.com/rails/sprockets-rails]
 gem "sprockets-rails"
 
@@ -12,6 +15,9 @@ gem "sprockets-rails"
 gem "sqlite3", RUBY_VERSION >= '3.0' ? "~> 1.7" : "< 1.7"
 
 gem 'ffi', RUBY_VERSION >= '3.3' ? '~> 1.17' : '< 1.17'
+
+# prism 2.x platform gems require Ruby >= 3.3, but older Bundler versions still select them
+gem 'prism', '< 2' if RUBY_VERSION < '3.3'
 
 # Use the Puma web server [https://github.com/puma/puma]
 gem "puma", "~> 5.0"
