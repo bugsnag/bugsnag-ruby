@@ -19,9 +19,19 @@ jobs:
             os: 'ubuntu-22.04'
             optional-groups: 'test'
           - ruby-version: '2.0'
+            os: 'ubuntu-22.04'
             optional-groups: 'test'
           - ruby-version: '2.1'
+            os: 'ubuntu-22.04'
             optional-groups: 'test'
+          # Ruby < 2.6 compiles nokogiri 1.6.8 (bundled libxml2 2.9.4) from source, which
+          # fails with the C23-default GCC on newer runner images
+          - ruby-version: '2.3'
+            os: 'ubuntu-22.04'
+          - ruby-version: '2.4'
+            os: 'ubuntu-22.04'
+          - ruby-version: '2.5'
+            os: 'ubuntu-22.04'
           - ruby-version: 'jruby'
             optional-groups: 'test'
             modern-bundler: true
