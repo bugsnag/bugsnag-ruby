@@ -344,6 +344,28 @@ describe Bugsnag::Configuration do
       expect(subject.hostname).to eq("localhost")
     end
 
+    it "is nil when Socket.gethostname raises a SocketError" do
+      allow(Socket).to receive(:gethostname).and_raise(SocketError)
+
+      expect { subject }.not_to raise_error
+      expect(subject.hostname).to be_nil
+    end
+
+    it "is nil when Socket.gethostname raises a SystemCallError" do
+      allow(Socket).to receive(:gethostname).and_raise(SystemCallError.new("gethostname(2) failed"))
+
+      expect { subject }.not_to raise_error
+      expect(subject.hostname).to be_nil
+    end
+
+    it "can be set manually when Socket.gethostname fails" do
+      allow(Socket).to receive(:gethostname).and_raise(SocketError)
+
+      subject.hostname = "my-host"
+
+      expect(subject.hostname).to eq("my-host")
+    end
+
     after do
       ENV['DYNO'] = nil
     end
