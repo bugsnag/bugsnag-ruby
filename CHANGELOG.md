@@ -10,6 +10,9 @@ Changelog
 
 * Report a cause that was never raised with the stacktrace of the exception that wraps it, instead of a stacktrace from within the notifier
   | [#883](https://github.com/bugsnag/bugsnag-ruby/pull/883)
+
+* Log a warning and keep the current limit when `config.max_breadcrumbs` is set to an invalid value, instead of raising a `TypeError` or discarding breadcrumbs
+  | [#880](https://github.com/bugsnag/bugsnag-ruby/pull/880)  
   
 ## v6.30.0 (13 April 2026)
 
