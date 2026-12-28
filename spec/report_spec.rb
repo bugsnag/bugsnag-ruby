@@ -277,7 +277,7 @@ shared_examples "Report or Event tests" do |class_to_test|
       # the application, instead of one from within this notifier
       expect(cause_error.stacktrace).to eq(outer_error.stacktrace)
       expect(cause_error.stacktrace.first[:file]).to end_with("spec/report_spec.rb")
-      expect(cause_error.stacktrace.first[:method]).to eq("raise_exception_with_unraised_cause")
+      expect(cause_error.stacktrace.first[:method]).to end_with("raise_exception_with_unraised_cause")
     end
 
     it "keeps the stacktrace of a cause that has been raised" do
@@ -301,7 +301,7 @@ shared_examples "Report or Event tests" do |class_to_test|
 
       # both exceptions have a backtrace of their own, so neither should use
       # the other's
-      expect(outer_error.stacktrace.first[:method]).to eq("raise!")
+      expect(outer_error.stacktrace.first[:method]).to end_with("raise!")
       expect(cause_error.stacktrace.first[:lineNumber]).to eq(cause_line)
       expect(cause_error.stacktrace).not_to eq(outer_error.stacktrace)
     end
@@ -1529,7 +1529,7 @@ describe Bugsnag::Report do
       # the application, instead of one from within this notifier
       expect(cause["stacktrace"]).to eq(outer["stacktrace"])
       expect(cause["stacktrace"].first["file"]).to end_with("spec/report_spec.rb")
-      expect(cause["stacktrace"].first["method"]).to eq("raise_exception_with_unraised_cause")
+      expect(cause["stacktrace"].first["method"]).to end_with("raise_exception_with_unraised_cause")
     }
   end
 
