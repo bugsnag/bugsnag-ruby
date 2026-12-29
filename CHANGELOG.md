@@ -12,7 +12,10 @@ Changelog
   | [#883](https://github.com/bugsnag/bugsnag-ruby/pull/883)
 
 * Log a warning and keep the current limit when `config.max_breadcrumbs` is set to an invalid value, instead of raising a `TypeError` or discarding breadcrumbs
-  | [#880](https://github.com/bugsnag/bugsnag-ruby/pull/880)  
+  | [#880](https://github.com/bugsnag/bugsnag-ruby/pull/880)
+
+* Only accept an API key that is exactly 32 hexadecimal characters, so a key that is too long is now reported as invalid. Leading and trailing whitespace is removed from the API key when it is set
+  | [#876](https://github.com/bugsnag/bugsnag-ruby/pull/876)  
   
 ## v6.30.0 (13 April 2026)
 

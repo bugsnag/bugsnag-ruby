@@ -384,15 +384,16 @@ describe Bugsnag::Configuration do
   end
 
   describe "#valid_api_key?" do
-    let(:valid_key) { "d57a2472bd130ac0ab0f52715bbdc600" }
+    # Dummy API key for tests only, not a real Bugsnag project key
+    test_key = "0123456789abcdef0123456789abcdef"
 
     it "is truthy for a 32 character hexadecimal key" do
-      subject.api_key = valid_key
+      subject.api_key = test_key
       expect(subject.valid_api_key?).to be_truthy
     end
 
     it "is truthy for an uppercase hexadecimal key" do
-      subject.api_key = valid_key.upcase
+      subject.api_key = test_key.upcase
       expect(subject.valid_api_key?).to be_truthy
     end
 
@@ -402,18 +403,27 @@ describe Bugsnag::Configuration do
     end
 
     {
-      "a key that is too short" => "d57a2472bd130ac0ab0f52715bbdc60",
+      "a key that is too short" => test_key[0..-2],
       "a key containing non-hexadecimal characters" => "WARNING: not a real key",
-      "extra hexadecimal characters" => "d57a2472bd130ac0ab0f52715bbdc6000",
-      "a non-hexadecimal prefix" => "xd57a2472bd130ac0ab0f52715bbdc600",
-      "a non-hexadecimal suffix" => "d57a2472bd130ac0ab0f52715bbdc600x",
-      "a trailing newline" => "d57a2472bd130ac0ab0f52715bbdc600\n",
-      "a leading newline" => "\nd57a2472bd130ac0ab0f52715bbdc600",
-      "surrounding whitespace" => " d57a2472bd130ac0ab0f52715bbdc600 "
+      "extra hexadecimal characters" => "#{test_key}0",
+      "a non-hexadecimal prefix" => "x#{test_key}",
+      "a non-hexadecimal suffix" => "#{test_key}x"
     }.each do |description, key|
       it "is falsey for #{description}" do
         subject.api_key = key
         expect(subject.valid_api_key?).to be_falsey
+      end
+    end
+
+    {
+      "a trailing newline" => "#{test_key}\n",
+      "a leading newline" => "\n#{test_key}",
+      "surrounding whitespace" => " #{test_key} "
+    }.each do |description, key|
+      it "strips #{description} and is truthy" do
+        subject.api_key = key
+        expect(subject.api_key).to eq(test_key)
+        expect(subject.valid_api_key?).to be_truthy
       end
     end
   end
