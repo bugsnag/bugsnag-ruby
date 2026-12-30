@@ -383,6 +383,51 @@ describe Bugsnag::Configuration do
     end
   end
 
+  describe "#valid_api_key?" do
+    # Dummy API key for tests only, not a real Bugsnag project key
+    test_key = "0123456789abcdef0123456789abcdef"
+
+    it "is truthy for a 32 character hexadecimal key" do
+      subject.api_key = test_key
+      expect(subject.valid_api_key?).to be_truthy
+    end
+
+    it "is truthy for an uppercase hexadecimal key" do
+      subject.api_key = test_key.upcase
+      expect(subject.valid_api_key?).to be_truthy
+    end
+
+    it "is falsey when no key is set" do
+      subject.api_key = nil
+      expect(subject.valid_api_key?).to be_falsey
+    end
+
+    {
+      "a key that is too short" => test_key[0..-2],
+      "a key containing non-hexadecimal characters" => "WARNING: not a real key",
+      "extra hexadecimal characters" => "#{test_key}0",
+      "a non-hexadecimal prefix" => "x#{test_key}",
+      "a non-hexadecimal suffix" => "#{test_key}x"
+    }.each do |description, key|
+      it "is falsey for #{description}" do
+        subject.api_key = key
+        expect(subject.valid_api_key?).to be_falsey
+      end
+    end
+
+    {
+      "a trailing newline" => "#{test_key}\n",
+      "a leading newline" => "\n#{test_key}",
+      "surrounding whitespace" => " #{test_key} "
+    }.each do |description, key|
+      it "strips #{description} and is truthy" do
+        subject.api_key = key
+        expect(subject.api_key).to eq(test_key)
+        expect(subject.valid_api_key?).to be_truthy
+      end
+    end
+  end
+
   describe "logger" do
     before do
       @output = StringIO.new

@@ -28,7 +28,7 @@ module Bugsnag
   class Configuration
     # Your Integration API Key
     # @return [String, nil]
-    attr_accessor :api_key
+    attr_reader :api_key
 
     # The current stage of the release process, e.g. 'development', production'
     # @return [String, nil]
@@ -194,7 +194,10 @@ module Bugsnag
     # @return [Breadcrumbs::OnBreadcrumbCallbackList]
     attr_reader :on_breadcrumb_callbacks
 
-    API_KEY_REGEX = /[0-9a-f]{32}/i
+    # Anchored with \A and \z so that only a key which is exactly 32
+    # hexadecimal characters is valid. \z (rather than $) is used so that a
+    # trailing newline is not accepted
+    API_KEY_REGEX = /\A[0-9a-f]{32}\z/i
     THREAD_LOCAL_NAME = "bugsnag_req_data"
 
     DEFAULT_NOTIFY_ENDPOINT = "https://notify.bugsnag.com"
@@ -389,6 +392,16 @@ module Bugsnag
     # @return [Boolean]
     def should_notify_release_stage?
       @release_stage.nil? || @notify_release_stages.nil? || @notify_release_stages.include?(@release_stage)
+    end
+
+    ##
+    # Sets the API key. Leading and trailing whitespace (e.g. a newline picked
+    # up from an environment variable or file) is removed.
+    #
+    # @param value [String, nil]
+    # @return [void]
+    def api_key=(value)
+      @api_key = value.is_a?(String) ? value.strip : value
     end
 
     ##
